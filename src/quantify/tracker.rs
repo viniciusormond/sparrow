@@ -1,6 +1,6 @@
 use crate::consts::{GLS_WEIGHT_DECAY, GLS_WEIGHT_MAX_INC_RATIO, GLS_WEIGHT_MIN_INC_RATIO};
 use crate::quantify::pair_matrix::PairMatrix;
-use crate::quantify::{quantify_collision_poly_container, quantify_collision_poly_poly};
+use crate::quantify::{expand_rect, quantify_collision_poly_container, quantify_collision_poly_poly};
 use crate::util::assertions::tracker_matches_layout;
 use jagua_rs::collision_detection::hazards::collector::{BasicHazardCollector, HazardCollector};
 use jagua_rs::collision_detection::hazards::HazardEntity;
@@ -16,12 +16,15 @@ pub struct CollisionTracker {
     pub pk_idx_map: SecondaryMap<PItemKey, usize>,
     pub pair_collisions: PairMatrix,
     pub container_collisions: Vec<CTEntry>,
+    /// Offset to expand container bbox, compensating for deflation when spacing
+    /// should only apply between items, not at container borders.
+    pub container_border_offset: f32,
 }
 
 pub type CTSnapshot = CollisionTracker;
 
 impl CollisionTracker {
-    pub fn new(l: &Layout) -> Self {
+    pub fn new(l: &Layout, container_border_offset: f32) -> Self {
         let size = l.placed_items.len();
 
         // Create the tracker
@@ -32,6 +35,7 @@ impl CollisionTracker {
                 .collect(),
             pair_collisions: PairMatrix::new(size),
             container_collisions: vec![CTEntry { weight: 1.0, loss: 0.0 }; size],
+            container_border_offset,
         };
 
         // Recompute the loss for all items
@@ -73,7 +77,10 @@ impl CollisionTracker {
                     self.pair_collisions[(idx, idx_other)].loss = loss;
                 }
                 HazardEntity::Exterior => {
-                    let loss = quantify_collision_poly_container(shape, l.container.outer_cd.bbox);
+                    // Expand container bbox to compensate for deflation when spacing
+                    // should only apply between items, not at container borders
+                    let expanded_bbox = expand_rect(l.container.outer_cd.bbox, self.container_border_offset);
+                    let loss = quantify_collision_poly_container(shape, expanded_bbox);
                     assert!(loss > 0.0, "loss for a collision should be > 0.0");
                     self.container_collisions[idx].loss = loss;
                 }

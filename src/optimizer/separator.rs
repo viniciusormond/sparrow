@@ -35,11 +35,14 @@ pub struct Separator {
     pub workers: Vec<SeparatorWorker>,
     pub config: SeparatorConfig,
     pub thread_pool: Option<ThreadPool>,
+    /// Offset to expand container bbox for collision checks.
+    /// Compensates for deflation when spacing should only apply between items.
+    pub container_border_offset: f32,
 }
 
 impl Separator {
-    pub fn new(instance: SPInstance, prob: SPProblem, mut rng: Xoshiro256PlusPlus, config: SeparatorConfig) -> Self {
-        let ct = CollisionTracker::new(&prob.layout);
+    pub fn new(instance: SPInstance, prob: SPProblem, mut rng: Xoshiro256PlusPlus, config: SeparatorConfig, container_border_offset: f32) -> Self {
+        let ct = CollisionTracker::new(&prob.layout, container_border_offset);
         let workers = (0..config.n_workers).map(|_|
             SeparatorWorker {
                 instance: instance.clone(),
@@ -65,6 +68,7 @@ impl Separator {
             workers,
             config,
             thread_pool: pool,
+            container_border_offset,
         }
     }
 
@@ -188,7 +192,7 @@ impl Separator {
             }
             None => {
                 //otherwise, rebuild it
-                self.ct = CollisionTracker::new(&self.prob.layout);
+                self.ct = CollisionTracker::new(&self.prob.layout, self.container_border_offset);
             }
         }
     }
@@ -240,7 +244,7 @@ impl Separator {
         self.prob.change_strip_width(new_width);
 
         //rebuild the collision tracker
-        self.ct = CollisionTracker::new(&self.prob.layout);
+        self.ct = CollisionTracker::new(&self.prob.layout, self.container_border_offset);
 
         //rebuild the workers
         self.workers.iter_mut().for_each(|opt| {

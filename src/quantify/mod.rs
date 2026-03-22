@@ -3,6 +3,21 @@ use crate::quantify::overlap_proxy::overlap_area_proxy;
 use jagua_rs::geometry::geo_traits::DistanceTo;
 use jagua_rs::geometry::primitives::{Rect, SPolygon};
 
+/// Expands a rectangle by a given offset on all sides.
+/// Used to compensate for container deflation when we want spacing only between items,
+/// not at container borders.
+pub fn expand_rect(rect: Rect, offset: f32) -> Rect {
+    if offset == 0.0 {
+        return rect;
+    }
+    Rect::try_new(
+        rect.x_min - offset,
+        rect.y_min - offset,
+        rect.x_max + offset,
+        rect.y_max + offset,
+    ).unwrap_or(rect)
+}
+
 pub mod overlap_proxy;
 mod pair_matrix;
 pub mod tracker;

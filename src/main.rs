@@ -75,17 +75,31 @@ fn main() -> Result<()>{
 
     info!("[MAIN] system time: {}", jiff::Timestamp::now());
 
-    let (ext_instance, ext_solution) = io::read_spp_input(Path::new(&input_file_path))?;
+    let (mut ext_instance, ext_solution) = io::read_spp_input(Path::new(&input_file_path))?;
 
-    let importer = Importer::new(config.cde_config, config.poly_simpl_tolerance, config.min_item_separation, config.narrow_concavity_cutoff_ratio);
+    let min_separation = args.min_separation.or(config.min_item_separation);
+
+    // Store original strip_height for output, then adjust for jagua-rs deflation compensation.
+    // The adjustment needs to be 2*min_separation because:
+    // - Container is deflated by min_separation/2 on EACH side (top+bottom = min_separation total)
+    // - Items are inflated by min_separation/2 on EACH side (top+bottom = min_separation total)
+    // - Total height loss for original items: 2 * min_separation
+    let original_strip_height = ext_instance.strip_height;
+    ext_instance.strip_height += 2.0 * min_separation.unwrap_or(0.0);
+
+    let importer = Importer::new(config.cde_config, config.poly_simpl_tolerance, min_separation, config.narrow_concavity_cutoff_ratio);
     let instance = jagua_rs::probs::spp::io::import_instance(&importer, &ext_instance)?;
 
     let initial_solution = ext_solution.map(|e|
         jagua_rs::probs::spp::io::import_solution(&instance, &e)
     );
 
+    // Calculate offset to correct strip_width output, compensating for both sides.
+    // jagua-rs inflates the container by min_separation on each side (left+right = 2*min_separation).
+    let container_border_offset = 2.0 * min_separation.unwrap_or(0.0);
+
     info!("[MAIN] loaded instance {} with #{} items", ext_instance.name, instance.total_item_qty());
-    
+
     let mut svg_exporter = {
         let final_svg_path = Some(format!("{OUTPUT_DIR}/final_{}.svg", ext_instance.name));
 
@@ -115,14 +129,20 @@ fn main() -> Result<()>{
         &mut ctrlc_terminator,
         &config.expl_cfg,
         &config.cmpr_cfg,
-        initial_solution.as_ref()
+        initial_solution.as_ref(),
+        container_border_offset,
     );
 
+    // Restore original strip_height for output (was inflated for jagua-rs compensation)
+    ext_instance.strip_height = original_strip_height;
+
     let json_path = format!("{OUTPUT_DIR}/final_{}.json", ext_instance.name);
-    let json_output = ExtSPOutput {
+    let mut json_output = ExtSPOutput {
         instance: ext_instance,
         solution: jagua_rs::probs::spp::io::export(&instance, &solution, *EPOCH)
     };
+    // Correct strip_width by removing container_border_offset inflation
+    json_output.solution.strip_width -= container_border_offset;
     io::write_json(&json_output, Path::new(json_path.as_str()), Level::Info)?;
 
     Ok(())

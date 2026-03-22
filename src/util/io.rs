@@ -34,6 +34,9 @@ pub struct MainCli {
 
     #[arg(short = 's', long, help = "Fixed seed for the random number generator")]
     pub rng_seed: Option<u64>,
+
+    #[arg(short = 'm', long, help = "Minimum separation distance between items")]
+    pub min_separation: Option<f32>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
