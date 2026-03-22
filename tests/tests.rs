@@ -53,7 +53,7 @@ mod integration_tests {
         terminator.new_timeout(EXPLORE_TIMEOUT);
 
         let builder = LBFBuilder::new(instance.clone(), rng, LBF_SAMPLE_CONFIG).construct();
-        let mut separator = Separator::new(builder.instance, builder.prob, builder.rng, config.expl_cfg.separator_config);
+        let mut separator = Separator::new(builder.instance, builder.prob, builder.rng, config.expl_cfg.separator_config, 0.0);
 
         let sols = exploration_phase(&instance, &mut separator, &mut sol_listener, &terminator, &config.expl_cfg);
         let final_explore_sol = sols.last().expect("no solutions found during exploration");
