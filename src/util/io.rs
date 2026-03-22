@@ -37,6 +37,9 @@ pub struct MainCli {
 
     #[arg(short = 'm', long, help = "Minimum separation distance between items")]
     pub min_separation: Option<f32>,
+
+    #[arg(short = 'd', long, help = "Target density (0.0-1.0) to stop optimization early (e.g., 0.80 for 80%)")]
+    pub target_density: Option<f32>,
 }
 
 #[derive(Serialize, Deserialize, Clone)]

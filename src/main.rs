@@ -58,6 +58,10 @@ fn main() -> Result<()>{
     if let Some(arg_rng_seed) = args.rng_seed {
         config.rng_seed = Some(arg_rng_seed as usize);
     }
+    if let Some(target) = args.target_density {
+        config.expl_cfg.target_density = Some(target);
+        info!("[MAIN] target density set to {:.1}%", target * 100.0);
+    }
 
     info!("[MAIN] configured to explore for {}s and compress for {}s", explore_dur.as_secs(), compress_dur.as_secs());
 

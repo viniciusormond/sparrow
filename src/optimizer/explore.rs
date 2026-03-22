@@ -36,11 +36,20 @@ pub fn exploration_phase(instance: &SPInstance, sep: &mut Separator, sol_listene
 
         if total_loss == 0.0 {
             // If successfully separated
+            let current_density = sep.prob.density();
             if current_width < best_width {
-                info!("[EXPL] feasible solution found! (width: {:.3}, dens: {:.3}%)",current_width,sep.prob.density() * 100.0);
+                info!("[EXPL] feasible solution found! (width: {:.3}, dens: {:.3}%)",current_width, current_density * 100.0);
                 best_width = current_width;
                 feasible_sols.push(local_best.0.clone());
                 sol_listener.report(ReportType::ExplFeas, &local_best.0, instance);
+
+                // Check if target density has been reached
+                if let Some(target) = config.target_density {
+                    if current_density >= target {
+                        info!("[EXPL] target density {:.3}% reached! (current: {:.3}%)", target * 100.0, current_density * 100.0);
+                        break;
+                    }
+                }
             }
             // Shrink the strip width and clear the infeasible solution pool
             let next_width = current_width * (1.0 - config.shrink_step);
