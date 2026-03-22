@@ -40,6 +40,14 @@ pub struct MainCli {
 
     #[arg(short = 'd', long, help = "Target density (0.0-1.0) to stop optimization early (e.g., 0.80 for 80%)")]
     pub target_density: Option<f32>,
+
+    /// Maximum strip width per bin (enables multi-bin mode for garment/fabric cutting)
+    #[arg(long, help = "Maximum strip width per bin (enables multi-bin mode)")]
+    pub max_strip_width: Option<f32>,
+
+    /// Redistribute items between bins after optimization to improve efficiency
+    #[arg(long, help = "Redistribute items between bins after optimization")]
+    pub redistribute: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -47,6 +55,57 @@ pub struct ExtSPOutput {
     #[serde(flatten)]
     pub instance: ExtSPInstance,
     pub solution: ExtSPSolution,
+}
+
+/// Output structure for multi-bin packing (garment/fabric cutting)
+#[derive(Serialize, Deserialize, Clone)]
+pub struct MultiBinSPOutput {
+    #[serde(flatten)]
+    pub instance: ExtSPInstance,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_strip_width: Option<f32>,
+    pub solution: MultiBinSolution,
+}
+
+/// Solution containing multiple bins
+#[derive(Serialize, Deserialize, Clone)]
+pub struct MultiBinSolution {
+    pub bins: Vec<BinSolution>,
+    pub summary: MultiBinSummary,
+    pub run_time_sec: u64,
+}
+
+/// Solution for a single bin
+#[derive(Serialize, Deserialize, Clone)]
+pub struct BinSolution {
+    pub bin_index: usize,
+    pub strip_width: f32,
+    pub strip_height: f32,
+    pub density: f32,
+    pub placed_items: Vec<PlacedItemOutput>,
+}
+
+/// Output representation of a placed item
+#[derive(Serialize, Deserialize, Clone)]
+pub struct PlacedItemOutput {
+    pub item_id: usize,
+    pub transformation: TransformationOutput,
+}
+
+/// Transformation applied to an item
+#[derive(Serialize, Deserialize, Clone)]
+pub struct TransformationOutput {
+    pub rotation: f32,
+    pub translation: [f32; 2],
+}
+
+/// Summary of multi-bin solution
+#[derive(Serialize, Deserialize, Clone)]
+pub struct MultiBinSummary {
+    pub total_bins: usize,
+    pub total_strip_width: f32,
+    pub average_density: f32,
+    pub total_items_placed: usize,
 }
 
 pub fn init_logger(level_filter: LevelFilter, log_file_path: &Path) -> Result<()> {

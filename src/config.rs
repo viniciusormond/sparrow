@@ -4,6 +4,20 @@ use jagua_rs::collision_detection::CDEConfig;
 use jagua_rs::geometry::fail_fast::SPSurrogateConfig;
 use std::time::Duration;
 
+/// Configuration for multi-bin packing (garment/fabric cutting use case)
+#[derive(Debug, Clone, Copy)]
+pub struct MultiBinConfig {
+    /// Maximum strip width per bin. If None, single-bin mode (no width limit).
+    pub max_strip_width: Option<f32>,
+    /// Whether to redistribute items between bins after optimization.
+    pub redistribute: bool,
+}
+
+pub const DEFAULT_MULTI_BIN_CONFIG: MultiBinConfig = MultiBinConfig {
+    max_strip_width: None,
+    redistribute: false,
+};
+
 #[derive(Debug, Clone, Copy)]
 pub struct SparrowConfig {
     pub rng_seed: Option<usize>,
@@ -24,6 +38,8 @@ pub struct SparrowConfig {
     /// Disabled if `None`.
     /// See [`jagua_rs::io::parser::Parser::new`] for more details.
     pub narrow_concavity_cutoff_ratio: Option<(f32, f32)>,
+    /// Configuration for multi-bin packing.
+    pub multi_bin_cfg: MultiBinConfig,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -103,4 +119,5 @@ pub const DEFAULT_SPARROW_CONFIG: SparrowConfig = SparrowConfig {
     poly_simpl_tolerance: Some(0.001),
     narrow_concavity_cutoff_ratio: Some((0.01, 0.01)),
     min_item_separation: None,
+    multi_bin_cfg: DEFAULT_MULTI_BIN_CONFIG,
 };

@@ -19,6 +19,15 @@ pub enum ReportType {
     Final
 }
 
+/// Trait for listeners that can receive solutions from multi-bin optimization
+pub trait MultiBinSolutionListener: SolutionListener {
+    /// Sets the current bin index for routing report() calls to report_bin()
+    fn set_current_bin(&mut self, bin_idx: usize);
+
+    /// Report a solution for a specific bin
+    fn report_bin(&mut self, bin_idx: usize, report: ReportType, solution: &SPSolution, instance: &SPInstance);
+}
+
 /// A dummy implementation of the `SolutionListener` trait that does nothing.
 pub struct DummySolListener;
 
