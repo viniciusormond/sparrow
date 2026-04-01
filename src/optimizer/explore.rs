@@ -149,7 +149,12 @@ fn disrupt_solution(sep: &mut Separator, config: &ExplorationConfig) {
         .filter(|(_, pi)| pi.shape.surrogate().convex_hull_area >= ch_area_cutoff);
 
     //Choose a first item with a large enough convex hull
-    let (pk1, pi1) = large_items.clone().choose(&mut sep.rng).expect("[DSRP] failed to choose first item");
+    let (pk1, pi1) = large_items.clone().choose(&mut sep.rng)
+        .or_else(|| {
+            warn!("[DSRP] no items passed large-item filter, falling back to all placed items");
+            sep.prob.layout.placed_items.iter().choose(&mut sep.rng)
+        })
+        .expect("[DSRP] failed to choose first item (no placed items at all)");
 
     //Choose a second item with a large enough convex hull and different enough from the first.
     //If no such item is found, choose a random one.

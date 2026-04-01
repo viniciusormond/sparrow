@@ -39,7 +39,10 @@ git rebase upstream-tracking
 cargo build --release
 cargo test
 
-# 5. Push updated branches
+# 5. Copy updated binary to vextil-app
+cp target/release/sparrow.exe ~/vextil-app/packages/bridge/sparrow/sparrow.exe
+
+# 6. Push updated branches
 git push origin main --force-with-lease
 git push origin upstream-tracking
 ```
@@ -65,4 +68,4 @@ git push origin upstream-tracking
 
 ## Upstream Version
 
-Last synced with upstream at commit `881cdcb` (jagua-rs 0.7.0 from crates.io).
+Last synced with upstream at commit `881cdcb` (jagua-rs 0.7.0 from crates.io) on 2026-03-22.
